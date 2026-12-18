@@ -86,4 +86,4 @@ def assess(report, manifest, registration):
                 "Audit dataset separation, baseline reruns and budget/model parity against evidence",
                 "Verify independent qualified humans, blinding, image sampling and no optional stopping"],
             "scope": "Conditional on declared design and fixed panel: preference on this sampling population. "
-                     "Does not establish universal humor quality, latent mechanism, or superiority to historical paper scores."}
+                     "Does not establish universal humor quality, any particular causal mechanism, or superiority to historical paper scores."}

@@ -96,6 +96,9 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
     for item in mapping:
         units[item["unit"]].append(item)
     scores, inconsistencies, automatic_count = [], 0, 0
+    rater_diagnostics = {rid: {"expected_units": 0, "missing_or_unjudgeable_units": 0,
+                             "mirror_disagreement_units": 0, "usable_units": 0}
+                         for rid in (panel if panel is not None else raters)}
     for items in units.values():
         if len(items) != 2 or {i["swapped"] for i in items} != {False, True}:
             raise ValueError("Incomplete or malformed mirrors")
@@ -109,8 +112,11 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
             complete = True
         else:
             for rid in (panel if panel is not None else raters):
+                diagnostic = rater_diagnostics[rid]
+                diagnostic["expected_units"] += 1
                 rows = [by_task[i["task_id"]].get(rid) for i in items]
                 if any(row is None for row in rows):
+                    diagnostic["missing_or_unjudgeable_units"] += 1
                     continue
                 normalized = []
                 for key, row in zip(items, rows):
@@ -118,12 +124,15 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
                     normalized.append(None if winner == "unjudgeable" else .5 if winner == "tie"
                                       else float((winner == "B") == key["swapped"]))
                 if None in normalized:
+                    diagnostic["missing_or_unjudgeable_units"] += 1
                     continue
                 if normalized[0] != normalized[1]:
                     inconsistencies += 1
+                    diagnostic["mirror_disagreement_units"] += 1
                     if panel is None:
                         continue
                 folded.append(mean(normalized))
+                diagnostic["usable_units"] += 1
             complete = len(folded) == len(panel) if panel is not None else len(folded) >= cfg["min_raters"]
             if cfg["protocol"] == "homer_passk":
                 # A tie is not a strict win; tied majority becomes failure, not c=0.5.
@@ -208,6 +217,8 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
     return {"schema": "hcj.report.v1", "packet_sha256": packet["packet_sha256"],
             "manifest_sha256": digest(manifest), "ratings_sha256": digest(ratings),
             "panel_policy": "fixed_panel_mirror_average" if panel is not None else "exploratory_consistency_filter",
+            "rater_diagnostics": rater_diagnostics,
+            "diagnostics_policy": "Descriptive only; never remove raters based on test-set disagreement. Automatic format/copy units excluded.",
             "stratum": {k: cfg[k] for k in ("dataset", "split", "language", "culture", "protocol")},
             "results": results, "n_raters": len(raters), "n_rating_rows": len(ratings),
             "inconsistent_rater_mirror_pairs": inconsistencies, "automatic_units": automatic_count,

@@ -34,7 +34,20 @@ function renderTask(){const host=$("task-view");host.replaceChildren();renderSta
 function download(name,value){const blob=new Blob([JSON.stringify(value,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=node("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $("export-ratings").onclick=()=>{if(!state.packet||!requireRater())return;download("ratings-"+$("rater").value.trim().replace(/[^a-zA-Z0-9_-]/g,"_")+".json",{schema:"hcj.ratings.v1",packet_sha256:state.packet.packet_sha256,ratings:Object.values(state.ratings).filter(r=>r.winner)});};
 function onFile(id,callback){$(id).onchange=async e=>{try{if(e.target.files[0])await callback(JSON.parse(await e.target.files[0].text()));}catch(err){notice(err.message);}finally{e.target.value="";}};}
-onFile("packet-input",loadPacket);onFile("report-input",value=>value.schema==="hcj.confirmatory.v1"?renderConfirmatory(value):renderReport(value));
+onFile("packet-input",loadPacket);onFile("report-input",value=>{
+ if(value.schema==="hcj.confirmatory.v1")return renderConfirmatory(value);
+ if(value.schema==="hcj.plan.v1")return renderPlan(value);
+ renderReport(value);
+ if(value.rater_diagnostics){const host=$("report-panel");host.append(node("h3","评审诊断（不用于事后筛选）"));for(const [rid,d] of Object.entries(value.rater_diagnostics)){host.append(node("p",`${rid} · 需要评审的单元 ${d.expected_units} · 缺失/无法判断 ${d.missing_or_unjudgeable_units} · 换位分歧 ${d.mirror_disagreement_units} · 可用 ${d.usable_units}`));}host.append(node("p",value.diagnostics_policy,"fine"));}
+});
+function renderPlan(report){
+ if(reviewOnly)throw Error("评审模式不显示实验规划");
+ const host=$("report-panel");host.replaceChildren(node("h2","正式实验的保守样本量规划"));
+ host.append(node("p",`独立图像 ${report.independent_images} · 成对比较单元 ${report.comparison_units} · 换位任务 ${report.mirror_tasks} · 最多评分次数 ${report.maximum_rating_decisions}`));
+ host.append(node("p",`假设真实偏好率 ${(100*report.expected_true_preference_assumption).toFixed(1)}% · 单项比较目标功效 ${(100*report.target_power_per_comparison).toFixed(1)}% · 观察均值须严格超过 ${(100*report.required_observed_preference_strictly_above).toFixed(1)}%`));
+ for(const assumption of report.assumptions)host.append(node("p",assumption,"fine"));
+ notice("已载入规划；这是条件化计算，不能预测或保证方法效果。");
+}
 function renderConfirmatory(report){
  if(reviewOnly)throw Error("评审模式不显示方法信息");
  const host=$("report-panel");host.replaceChildren(node("h2","正式优势分析：有条件的统计证据"));

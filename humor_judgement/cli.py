@@ -5,6 +5,7 @@ from pathlib import Path
 from .core import prepare, read_jsonl, write_json, write_jsonl, prompt_for
 from .analysis import analyze
 from .confirmatory import register, assess
+from .planning import plan
 
 
 def main():
@@ -35,9 +36,18 @@ def main():
         else:
             c.add_argument("--registration", required=True)
             c.add_argument("--report", required=True)
+    planner = sub.add_parser("plan")
+    planner.add_argument("--config", required=True)
+    planner.add_argument("--spec", required=True)
+    planner.add_argument("--expected-preference", type=float, required=True)
+    planner.add_argument("--power", type=float, default=.8)
+    planner.add_argument("--out", required=True)
     args = p.parse_args()
     load = lambda path: json.loads(Path(path).read_text(encoding="utf-8"))
-    if args.cmd in ("register", "confirm"):
+    if args.cmd == "plan":
+        write_json(args.out, plan(load(args.config), load(args.spec), args.expected_preference, args.power))
+        print("Planning assumptions saved:", args.out)
+    elif args.cmd in ("register", "confirm"):
         manifest = load(Path(args.run) / "manifest.json")
         result = register(manifest, load(args.spec)) if args.cmd == "register" else assess(
             load(args.report), manifest, load(args.registration))

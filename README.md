@@ -2,6 +2,16 @@
 
 图像幽默caption的文献评估对比、可复现评估脚本与浏览器盲评工作台。网页中只有原创演示图与虚构caption；没有冒充真实实验的评分或排行榜。
 
+**与生成方法无关**：只需提供原图、最终 caption 与来源记录，任何模型、训练或推理方法均可接入。`proposed` / `baseline` 是匿名系统标识，不代表某种架构。正式评分不读取推理过程，也不要求实现特定组件。
+
+使用正式配置前，可先按开发集估计的效应规划工作量：
+
+```bash
+python -m humor_judgement.cli plan --config study.json --spec study_spec.json --expected-preference 0.65 --power 0.8 --out planning.json
+```
+
+这里的 0.65 是规划假设，不是实验结果。`planning.json` 可在网站导入分析报告处查看；输出含独立图像数、评分次数及成立条件。评审诊断保留缺失与分歧，不能据此挑选有利面板。
+
 研究记录截至 **2026-12-18**。覆盖漫画、照片、meme、大喜利、幽默风格caption，GIF和人机协作另标记。文献库保留证据状态与未核实字段，不宣称已穷尽全球全部论文。
 
 ## 阅读与预览
@@ -46,7 +56,7 @@ humor-judge --help
 `generations.jsonl` 每行一个预先生成的候选，示例：
 
 ```json
-{"image_id":"nycc_001","system_id":"latent","trial":0,"seed":42,"caption":"Your actual caption.","valid":true,"image_path":"/path/to/cartoon.jpg","dataset":"nycc-fixed-test","split":"test","language":"en","culture":"NYCC English-reading audience"}
+{"image_id":"nycc_001","system_id":"proposed","trial":0,"seed":42,"caption":"Your actual caption.","valid":true,"image_path":"/path/to/cartoon.jpg","dataset":"nycc-fixed-test","split":"test","language":"en","culture":"NYCC English-reading audience"}
 ```
 
 同一run内每个image×system×trial恰有n个候选，所有系统seed集合相同；不同模态/语言/文化分run。失败填 `valid:false` 且保留记录。`image_path`须指向存在的文件；同图必须相同字节。

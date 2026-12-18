@@ -13,8 +13,8 @@ class EvaluationTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name)
         self.cfg=dict(protocol="pairwise",dataset="fixture",split="test",language="en",culture="fixture",
-                      systems=["latent","text"],comparisons=[["latent","text"]],n=2,trials=1,seed=42,min_raters=1,
-                      provenance={"latent":{"revision":"fixture-1"},"text":{"revision":"fixture-1"}})
+                      systems=["proposed","text"],comparisons=[["proposed","text"]],n=2,trials=1,seed=42,min_raters=1,
+                      provenance={"proposed":{"revision":"fixture-1"},"text":{"revision":"fixture-1"}})
         self.rows=[]
         for image_id in ("i1","i2"):
             path=self.root/(image_id+".png");path.write_bytes(image_id.encode())
@@ -107,7 +107,7 @@ class EvaluationTests(unittest.TestCase):
 
     def test_invalid_generation_counts_as_failure(self):
         for row in self.rows:
-            if row["system_id"]=="latent":row["valid"]=False;row["caption"]=""
+            if row["system_id"]=="proposed":row["valid"]=False;row["caption"]=""
         p,k,m=self.build();r=analyze(p,k,m,[],100)
         self.assertEqual(r["results"][0]["estimate"],0)
 
@@ -129,10 +129,10 @@ class EvaluationTests(unittest.TestCase):
             self.assertIn("text1",candidates)
 
     def test_paired_passk_delta_and_scores(self):
-        self.cfg.update(protocol="homer_passk",ks=[1,2],systems=["latent","text","direct"],
-                        comparisons=[["latent","text"],["direct","text"]])
+        self.cfg.update(protocol="homer_passk",ks=[1,2],systems=["proposed","text","direct"],
+                        comparisons=[["proposed","text"],["direct","text"]])
         self.cfg["provenance"]["direct"]={"revision":"fixture-1"}
-        self.rows.extend({**r,"system_id":"direct","caption":"direct"+str(r["seed"])} for r in list(self.rows) if r["system_id"]=="latent")
+        self.rows.extend({**r,"system_id":"direct","caption":"direct"+str(r["seed"])} for r in list(self.rows) if r["system_id"]=="proposed")
         p,k,m=self.build();rows=self.ratings(p,k)
         for row,key in zip(rows,k):
             if key["left"]=="direct":row["winner"]="A" if key["swapped"] else "B"
@@ -158,7 +158,7 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(report["results"][0]["n_images"],2)
 
     def test_template_placeholders_rejected(self):
-        self.cfg["provenance"]["latent"]["revision"]="FILL_ME"
+        self.cfg["provenance"]["proposed"]["revision"]="FILL_ME"
         with self.assertRaises(ValueError):self.build()
 
     def test_group_budget_preserved(self):

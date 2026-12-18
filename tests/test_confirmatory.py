@@ -23,19 +23,22 @@ class FixedPanelTests(unittest.TestCase):
         report = analyze(p, k, m, rows, 100)
         self.assertEqual(report["results"][0]["estimate"], .5)
         self.assertEqual(report["complete_units"], 4)
+        self.assertEqual(report["rater_diagnostics"]["r1"]["mirror_disagreement_units"], 4)
+        self.assertEqual(report["rater_diagnostics"]["r1"]["usable_units"], 4)
 
     def test_missing_fixed_rater_remains_missing(self):
         from humor_judgement.analysis import analyze
         p, k, m = self.fixture.build()
         report = analyze(p, k, m, self.fixture.ratings(p, k), 100)
         self.assertIsNone(report["results"][0]["estimate"])
+        self.assertEqual(report["rater_diagnostics"]["r2"]["missing_or_unjudgeable_units"], 4)
 
 
 class ConfirmatoryTests(unittest.TestCase):
     def setUp(self):
         self.manifest = {"packet_sha256": "packet", "n_images": 1000, "config": {
             "protocol": "pairwise", "split": "test", "dataset": "heldout",
-            "comparisons": [["latent", "text"]], "n": 1, "trials": 1,
+            "comparisons": [["proposed", "text"]], "n": 1, "trials": 1,
             "fixed_panel": ["a", "b", "c"], "min_raters": 3}}
         self.spec = {"study_id": "study", "alpha": .05, "minimum_advantage": .05,
             "min_images": 1000, "rater_types": dict.fromkeys("abc", "human"),
@@ -44,7 +47,7 @@ class ConfirmatoryTests(unittest.TestCase):
                 "frozen_method_and_no_optional_stopping"], "External audit record required")}
         self.report = {"manifest_sha256": digest(self.manifest), "packet_sha256": "packet",
             "config": self.manifest["config"], "panel_policy": "fixed_panel_mirror_average",
-            "units": [dict(left="latent", right="text", image_id=str(i), complete=True, score=.7)
+            "units": [dict(left="proposed", right="text", image_id=str(i), complete=True, score=.7)
                       for i in range(1000)]}
 
     def test_support_is_explicitly_conditional(self):
@@ -82,7 +85,7 @@ class ConfirmatoryTests(unittest.TestCase):
 
     def test_family_bound_penalizes_more_comparisons(self):
         first = assess(self.report, self.manifest, register(self.manifest, self.spec))
-        self.manifest["config"]["comparisons"].append(["latent", "baseline2"])
+        self.manifest["config"]["comparisons"].append(["proposed", "baseline2"])
         self.report["manifest_sha256"] = digest(self.manifest)
         second = assess(self.report, self.manifest, register(self.manifest, self.spec))
         self.assertLess(second["results"][0]["simultaneous_one_sided_lower_bound"],

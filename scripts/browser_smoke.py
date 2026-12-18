@@ -71,6 +71,15 @@ def main():
         page.wait_for_function("document.querySelector('#report-panel').textContent.includes('证据不足')")
         assert "External preregistration audit required" in page.locator("#report-panel").inner_text()
         checks.append("Confirmatory report distinguishes insufficient evidence and external audit")
+        planning={"schema":"hcj.plan.v1","independent_images":1000,"comparison_units":5000,
+            "mirror_tasks":10000,"maximum_rating_decisions":30000,
+            "expected_true_preference_assumption":.65,"target_power_per_comparison":.8,
+            "required_observed_preference_strictly_above":.59,
+            "assumptions":["SYNTHETIC planning fixture; not a measured outcome"]}
+        page.locator("#report-input").set_input_files({"name":"planning.json","mimeType":"application/json","buffer":json.dumps(planning).encode()})
+        page.wait_for_function("document.querySelector('#report-panel').textContent.includes('样本量规划')")
+        assert "30000" in page.locator("#report-panel").inner_text()
+        checks.append("Method-independent sample and workload planning display")
         page.set_viewport_size({"width":390,"height":844})
         page.locator('[data-tab="review"]').click()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
