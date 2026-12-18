@@ -1,0 +1,11 @@
+{
+  "protocol":"pairwise","dataset":"nycc-fixed-test","split":"test","language":"en","culture":"NYCC English-reading audience",
+  "systems":["homer_text","latent"],"comparisons":[["latent","homer_text"]],
+  "n":5,"trials":1,"seed":20261218,"min_raters":3,
+  "primary_endpoint":"image_mean_pairwise_left_preference",
+  "provenance":{
+    "homer_text":{"model":"FILL_ME","revision":"FILL_ME","prompt_sha256":"FILL_ME","generation_config":"FILL_ME"},
+    "latent":{"model":"FILL_ME","revision":"FILL_ME","prompt_sha256":"FILL_ME","generation_config":"FILL_ME"}
+  },
+  "notes":"Template: replace placeholders before a real study. Independent judges, image-level CI, min3 raters each see both views."
+}

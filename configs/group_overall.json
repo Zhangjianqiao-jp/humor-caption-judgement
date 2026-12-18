@@ -1,0 +1,7 @@
+{
+  "protocol":"group_overall","dataset":"nycc-top10-fixed-test","split":"test","language":"en","culture":"NYCC English-reading audience",
+  "systems":["latent","homer_text","human_top10"],"comparisons":[["latent","human_top10"],["homer_text","human_top10"]],
+  "n":10,"trials":1,"seed":20261218,"min_raters":3,
+  "provenance":{"latent":{"model":"FILL_ME","revision":"FILL_ME"},"homer_text":{"model":"FILL_ME","revision":"FILL_ME"},"human_top10":{"source_sha256":"FILL_ME"}},
+  "notes":"Humor in AI-style adapted, NOT original 5-shot judge. Change protocol to group_best for separate best-pick study. Each rank-level reference group needs a separate config/run."
+}

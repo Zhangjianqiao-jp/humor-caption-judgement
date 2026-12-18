@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "humor-caption-judgement"
+version = "0.1.0"
+description = "Auditable image humor caption evaluation and blinded review workbench"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+bedrock = ["boto3>=1.35,<2"]
+
+[project.scripts]
+humor-judge = "humor_judgement.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["humor_judgement*"]

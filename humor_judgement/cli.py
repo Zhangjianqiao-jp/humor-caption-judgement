@@ -1,0 +1,63 @@
+import argparse
+import json
+import shutil
+from pathlib import Path
+from .core import prepare, read_jsonl, write_json, write_jsonl, prompt_for
+from .analysis import analyze
+
+
+def main():
+    p = argparse.ArgumentParser(description="Humor caption judgement: prepare, rate, analyze")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("prepare")
+    b.add_argument("--generations", required=True)
+    b.add_argument("--config", required=True)
+    b.add_argument("--out", required=True)
+    b.add_argument("--forbidden-images", help="JSON array of train/dev image IDs")
+    a = sub.add_parser("analyze")
+    a.add_argument("--run", required=True)
+    a.add_argument("--ratings", nargs="+", required=True)
+    a.add_argument("--out", required=True)
+    a.add_argument("--bootstrap", type=int, default=10000)
+    w = sub.add_parser("workbench")
+    w.add_argument("--run", required=True)
+    w.add_argument("--web-source", default="web")
+    q = sub.add_parser("prompts")
+    q.add_argument("--packet", required=True)
+    q.add_argument("--out", required=True)
+    args = p.parse_args()
+    load = lambda path: json.loads(Path(path).read_text(encoding="utf-8"))
+    if args.cmd == "prepare":
+        result = prepare(read_jsonl(args.generations), load(args.config), args.out,
+                         load(args.forbidden_images) if args.forbidden_images else ())
+        print(json.dumps({k: result[k] for k in ("n_images", "n_tasks", "packet_sha256")}, indent=2))
+    elif args.cmd == "analyze":
+        root = Path(args.run)
+        rows = []
+        for file in args.ratings:
+            if Path(file).suffix == ".jsonl":
+                # Journal failures remain missing in the expected packet denominator.
+                rows.extend(r for r in read_jsonl(file) if r.get("status", "ok") == "ok")
+            else:
+                value = load(file)
+                rows.extend(value["ratings"] if isinstance(value, dict) else value)
+        report = analyze(load(root / "public/packet.json"), load(root / "private_mapping.json"),
+                         load(root / "manifest.json"), rows, args.bootstrap)
+        write_json(args.out, report)
+        print("Report saved:", args.out)
+    elif args.cmd == "workbench":
+        # Never copy the private mapping, manifest or generation source into public/.
+        target = Path(args.run) / "public"
+        if not (target / "packet.json").is_file():
+            raise ValueError("Missing prepared packet")
+        for name in ("index.html", "app.js", "style.css", "literature.json"):
+            shutil.copyfile(Path(args.web_source) / name, target / name)
+        print("Serve ONLY this directory:", target)
+    elif args.cmd == "prompts":
+        packet = load(args.packet)
+        write_jsonl(args.out, [{"task_id": t["task_id"], "image": t["image"],
+                               "prompt": prompt_for(t)} for t in packet["tasks"]])
+
+
+if __name__ == "__main__":
+    main()

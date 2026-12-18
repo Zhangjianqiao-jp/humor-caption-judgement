@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.env*
+research/cache/
+runs/
+*.secret
+*private*.json
+*private*.jsonl
+node_modules/
+playwright-report/
+/core.*
+*.egg-info/

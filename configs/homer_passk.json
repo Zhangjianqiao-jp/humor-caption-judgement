@@ -1,0 +1,7 @@
+{
+  "protocol":"homer_passk","dataset":"nycc-top10-fixed-test","split":"test","language":"en","culture":"NYCC English-reading audience",
+  "systems":["latent","homer_text","human_top10"],"comparisons":[["latent","human_top10"],["homer_text","human_top10"]],
+  "n":5,"trials":5,"ks":[1,3,5],"reference_index":0,"seed":20261218,"min_raters":1,
+  "provenance":{"latent":{"model":"FILL_ME","revision":"FILL_ME","prompt_sha256":"FILL_ME"},"homer_text":{"model":"FILL_ME","revision":"FILL_ME","prompt_sha256":"FILL_ME"},"human_top10":{"source_sha256":"FILL_ME","reference_selection":"fixed first seed per image/trial; chosen before judging"}},
+  "notes":"HOMER-style adapted: same fixed human reference across all n candidates within each trial. Not the original HOMER evaluator prompt. Stricter mirror requirement and explicit tie policy."
+}

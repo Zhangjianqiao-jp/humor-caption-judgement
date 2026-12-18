@@ -1,0 +1,83 @@
+"""Optional real-browser checks against an explicitly supplied local HTTP URL."""
+import argparse
+import json
+import functools
+import http.server
+import threading
+import signal
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+
+def main():
+    # Bound startup on HPC hosts with restrictive virtual-address-space limits.
+    if hasattr(signal,"alarm"):signal.alarm(120)
+    p=argparse.ArgumentParser();p.add_argument("--url",default="http://127.0.0.1:8080")
+    p.add_argument("--output",default="runs/browser-smoke")
+    p.add_argument("--serve",action="store_true",help="Start a same-process local ephemeral HTTP server")
+    a=p.parse_args()
+    if a.serve:
+        handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(Path(__file__).resolve().parents[1]/"web"))
+        server=http.server.ThreadingHTTPServer(("127.0.0.1",0),handler)
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        a.url="http://127.0.0.1:"+str(server.server_port)
+    out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
+    errors=[];checks=[]
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(headless=True,args=["--disable-dev-shm-usage","--disable-gpu","--js-flags=--no-sandbox"])
+        page=browser.new_page(viewport={"width":1440,"height":1000})
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        response=page.goto(a.url);assert response.status==200
+        page.wait_for_function("document.querySelectorAll('.stat').length === 4")
+        assert page.locator(".stat strong").nth(0).inner_text()=="3"
+        page.screenshot(path=str(out/"overview.png"),full_page=True)
+        checks.append("HTTP and demo packet integrity/load")
+        page.locator('[data-tab="papers"]').click()
+        page.locator("#paper-search").fill("HOMER")
+        assert page.locator(".paper").count()>=1
+        page.locator("#paper-search").fill("")
+        page.locator("#family").select_option("gif")
+        assert page.locator(".paper").count()==1
+        checks.append("Literature text and family filters")
+        page.locator('[data-tab="review"]').click()
+        page.locator("#rater").fill("browser-fixture")
+        page.locator("#rater").press("Tab")
+        page.wait_for_function("!document.querySelector('.vote-buttons button').disabled")
+        page.get_by_role("button",name="A 更好",exact=True).click()
+        assert "1 / 6" in page.locator("#progress-label").inner_text()
+        with page.expect_download() as dl:page.locator("#export-ratings").click()
+        downloaded=dl.value;downloaded.save_as(str(out/"ratings.json"))
+        data=json.loads((out/"ratings.json").read_text());assert len(data["ratings"])==1
+        checks.append("Image visible, vote and JSON export")
+        page.reload();page.locator('[data-tab="review"]').click()
+        page.locator("#rater").fill("browser-fixture");page.locator("#rater").press("Tab")
+        assert "1 / 6" in page.locator("#progress-label").inner_text()
+        checks.append("Refresh and per-rater local restore")
+        page.screenshot(path=str(out/"review.png"),full_page=True)
+        # Researcher import uses an explicitly synthetic, labeled fixture.
+        fixture={"schema":"hcj.report.v1","stratum":{"dataset":"SYNTHETIC TEST ONLY","language":"en","culture":"fixture"},"complete_units":2,"n_units":2,"inference":"synthetic browser test","results":[{"left":"fixture-a","right":"fixture-b","endpoint":"pairwise","estimate":.5,"ci95_image_bootstrap":[.4,.6],"complete_images":2,"n_images":2,"missing_outcome_bounds":[.5,.5],"p_holm":1}]}
+        page.locator('[data-tab="overview"]').click()
+        page.locator("#report-input").set_input_files({"name":"fixture.json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
+        page.wait_for_selector(".result-row")
+        assert "fixture-a" in page.locator("#report-panel").inner_text()
+        checks.append("Researcher report import and uncertainty display")
+        page.set_viewport_size({"width":390,"height":844})
+        page.locator('[data-tab="review"]').click()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.screenshot(path=str(out/"mobile.png"),full_page=True)
+        checks.append("Mobile 390px without horizontal overflow")
+        page.goto(a.url+"/?mode=review")
+        page.wait_for_selector("#review",state="visible")
+        assert not page.locator("aside").is_visible()
+        checks.append("Reviewer-only display mode")
+        # Verify malicious caption text cannot create markup.
+        page.evaluate("""() => { state.packet.tasks[state.index].A[0].text='<img src=x onerror=alert(1)>'; renderTask(); }""")
+        assert page.locator(".caption-card img").count()==0
+        checks.append("Caption text escapes HTML markup")
+        assert not errors,errors
+        browser.close()
+    (out/"summary.json").write_text(json.dumps({"status":"passed","checks":checks,"page_errors":errors},indent=2)+"\n")
+    print(json.dumps({"status":"passed","checks":checks},indent=2))
+
+
+if __name__=="__main__":main()

@@ -1,0 +1,134 @@
+{
+  "schema": "hcj.packet.v1",
+  "protocol": "pairwise",
+  "tasks": [
+    {
+      "task_id": "ac330b462e90a73806ced787",
+      "cluster": "25c08c3ed841b5be8e961d52",
+      "protocol": "pairwise",
+      "image": "assets/25c08c3ed841b5be8e961d52.png",
+      "image_sha256": "388d91113b2cc03b940fb6b4d7243562368349301285640eaf081a4e9e370ec6",
+      "language": "en",
+      "culture": "NYCC English-reading audience",
+      "A": [
+        {
+          "text": "The cat has taken over IT. Every ticket is now marked 'nap pending'.",
+          "valid": true
+        }
+      ],
+      "B": [
+        {
+          "text": "A cat sits beside a laptop.",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "task_id": "15a084d1ccada0e0eaf76c39",
+      "cluster": "1e8096ebb4d7a7de7ce191b3",
+      "protocol": "pairwise",
+      "image": "assets/1e8096ebb4d7a7de7ce191b3.png",
+      "image_sha256": "64a52a1169539a00c1a3f78c7213c0b2b536060b31a6d075909b13bcfa897fa6",
+      "language": "en",
+      "culture": "NYCC English-reading audience",
+      "A": [
+        {
+          "text": "He asked for an emotional support bot. This one needs charging support.",
+          "valid": true
+        }
+      ],
+      "B": [
+        {
+          "text": "A man walks his robot in the park.",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "task_id": "94424ddeda5491db2c24eb98",
+      "cluster": "62f25deb14e2745454bfc686",
+      "protocol": "pairwise",
+      "image": "assets/62f25deb14e2745454bfc686.png",
+      "image_sha256": "fee595db86f2a9f2865706242c7ae91fe3dd7ee8b8119f16b0b9c41bf4165b7e",
+      "language": "en",
+      "culture": "NYCC English-reading audience",
+      "A": [
+        {
+          "text": "The meeting has three hands on the clock, and still no time.",
+          "valid": true
+        }
+      ],
+      "B": [
+        {
+          "text": "Let's schedule a meeting to discuss why we have so many meetings.",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "task_id": "0cd1d8d57502f6a7a1ad65cc",
+      "cluster": "25c08c3ed841b5be8e961d52",
+      "protocol": "pairwise",
+      "image": "assets/25c08c3ed841b5be8e961d52.png",
+      "image_sha256": "388d91113b2cc03b940fb6b4d7243562368349301285640eaf081a4e9e370ec6",
+      "language": "en",
+      "culture": "NYCC English-reading audience",
+      "A": [
+        {
+          "text": "A cat sits beside a laptop.",
+          "valid": true
+        }
+      ],
+      "B": [
+        {
+          "text": "The cat has taken over IT. Every ticket is now marked 'nap pending'.",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "task_id": "f05f28f88d9ba45291fa2026",
+      "cluster": "62f25deb14e2745454bfc686",
+      "protocol": "pairwise",
+      "image": "assets/62f25deb14e2745454bfc686.png",
+      "image_sha256": "fee595db86f2a9f2865706242c7ae91fe3dd7ee8b8119f16b0b9c41bf4165b7e",
+      "language": "en",
+      "culture": "NYCC English-reading audience",
+      "A": [
+        {
+          "text": "Let's schedule a meeting to discuss why we have so many meetings.",
+          "valid": true
+        }
+      ],
+      "B": [
+        {
+          "text": "The meeting has three hands on the clock, and still no time.",
+          "valid": true
+        }
+      ]
+    },
+    {
+      "task_id": "5a8b8cd60ed495f25da1d1f6",
+      "cluster": "1e8096ebb4d7a7de7ce191b3",
+      "protocol": "pairwise",
+      "image": "assets/1e8096ebb4d7a7de7ce191b3.png",
+      "image_sha256": "64a52a1169539a00c1a3f78c7213c0b2b536060b31a6d075909b13bcfa897fa6",
+      "language": "en",
+      "culture": "NYCC English-reading audience",
+      "A": [
+        {
+          "text": "A man walks his robot in the park.",
+          "valid": true
+        }
+      ],
+      "B": [
+        {
+          "text": "He asked for an emotional support bot. This one needs charging support.",
+          "valid": true
+        }
+      ]
+    }
+  ],
+  "demo": true,
+  "packet_sha256": "097c80247db2ba79c2203921271eb2798204b94c0f9e8a62ea3c224001ddcba6"
+}
