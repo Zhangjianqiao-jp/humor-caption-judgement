@@ -61,6 +61,16 @@ def main():
         page.wait_for_selector(".result-row")
         assert "fixture-a" in page.locator("#report-panel").inner_text()
         checks.append("Researcher report import and uncertainty display")
+        confirmation={"schema":"hcj.confirmatory.v1","status":"insufficient_evidence",
+            "method":"SYNTHETIC TEST ONLY","family_alpha":.05,"scope":"fixture",
+            "external_checks_required":["External preregistration audit required"],
+            "results":[{"left":"fixture-a","right":"fixture-b","n_images":2,
+                "estimate":.5,"simultaneous_one_sided_lower_bound":0,
+                "required_preference":.55,"statistical_criterion_met":False}]}
+        page.locator("#report-input").set_input_files({"name":"confirm.json","mimeType":"application/json","buffer":json.dumps(confirmation).encode()})
+        page.wait_for_function("document.querySelector('#report-panel').textContent.includes('证据不足')")
+        assert "External preregistration audit required" in page.locator("#report-panel").inner_text()
+        checks.append("Confirmatory report distinguishes insufficient evidence and external audit")
         page.set_viewport_size({"width":390,"height":844})
         page.locator('[data-tab="review"]').click()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

@@ -115,3 +115,10 @@ GitHub Actions在push时运行核心检查并上传网站artifact。另提供手
 - [LLM-as-a-Judge / NeurIPS 2023](https://arxiv.org/abs/2306.05685)：位置等judge偏差。
 
 更多来源、原文定位、证据缺口见逐篇对比表。这里没有声称论文作者使用了本项目全部新增的质控规则。
+# Confirmatory scientific evaluation
+
+For publication claims, follow [the confirmatory protocol](docs/CONFIRMATORY_PROTOCOL_ZH.md).
+The new `register` / `confirm` commands bind a fixed human panel and the full baseline family,
+retain mirror disagreements, and report conservative simultaneous superiority bounds.
+Evidence is conditional on externally verified preregistration, independent images and matched baseline reruns.
+Existing reports without a fixed panel remain exploratory; higher scores alone do not establish effectiveness.

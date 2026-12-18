@@ -4,6 +4,7 @@ import shutil
 from pathlib import Path
 from .core import prepare, read_jsonl, write_json, write_jsonl, prompt_for
 from .analysis import analyze
+from .confirmatory import register, assess
 
 
 def main():
@@ -25,9 +26,24 @@ def main():
     q = sub.add_parser("prompts")
     q.add_argument("--packet", required=True)
     q.add_argument("--out", required=True)
+    for command in ("register", "confirm"):
+        c = sub.add_parser(command)
+        c.add_argument("--run", required=True)
+        c.add_argument("--out", required=True)
+        if command == "register":
+            c.add_argument("--spec", required=True)
+        else:
+            c.add_argument("--registration", required=True)
+            c.add_argument("--report", required=True)
     args = p.parse_args()
     load = lambda path: json.loads(Path(path).read_text(encoding="utf-8"))
-    if args.cmd == "prepare":
+    if args.cmd in ("register", "confirm"):
+        manifest = load(Path(args.run) / "manifest.json")
+        result = register(manifest, load(args.spec)) if args.cmd == "register" else assess(
+            load(args.report), manifest, load(args.registration))
+        write_json(args.out, result)
+        print("Saved:", args.out)
+    elif args.cmd == "prepare":
         result = prepare(read_jsonl(args.generations), load(args.config), args.out,
                          load(args.forbidden_images) if args.forbidden_images else ())
         print(json.dumps({k: result[k] for k in ("n_images", "n_tasks", "packet_sha256")}, indent=2))

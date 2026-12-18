@@ -49,6 +49,11 @@ def validate_config(cfg):
             raise ValueError(name + " must be a positive integer")
     if len(set(cfg["systems"])) != len(cfg["systems"]):
         raise ValueError("Repeated system")
+    panel = cfg.get("fixed_panel")
+    if panel is not None and (not isinstance(panel, list) or not panel or
+            any(not isinstance(x, str) or not x.strip() for x in panel) or
+            len(set(panel)) != len(panel) or cfg["min_raters"] != len(panel)):
+        raise ValueError("fixed_panel requires distinct IDs and min_raters equal to panel size")
     if not cfg["comparisons"] or len({tuple(x) for x in cfg["comparisons"]}) != len(cfg["comparisons"]):
         raise ValueError("Empty or repeated comparisons")
     for pair in cfg["comparisons"]:

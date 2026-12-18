@@ -75,10 +75,16 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
     if set(tasks) != set(keys):
         raise ValueError("Mapping task coverage differs")
     cfg = manifest["config"]
+    panel = cfg.get("fixed_panel")
+    if panel is not None and (not panel or len(set(panel)) != len(panel) or
+                              any(not isinstance(x, str) or not x.strip() for x in panel)):
+        raise ValueError("fixed_panel must contain distinct nonempty rater IDs")
     by_task, seen, raters = defaultdict(dict), set(), set()
     for row in ratings:
         validate_rating(row)
         tid, rid = row.get("task_id"), row["rater_id"]
+        if panel is not None and rid not in panel:
+            raise ValueError("Rater outside the fixed panel")
         if tid not in tasks or row.get("packet_sha256") != packet["packet_sha256"]:
             raise ValueError("Unknown task or different packet hash")
         if (tid, rid) in seen:
@@ -102,7 +108,7 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
             score = .5 if winner == "tie" else float((winner == "B") == first["swapped"])
             complete = True
         else:
-            for rid in raters:
+            for rid in (panel if panel is not None else raters):
                 rows = [by_task[i["task_id"]].get(rid) for i in items]
                 if any(row is None for row in rows):
                     continue
@@ -115,9 +121,10 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
                     continue
                 if normalized[0] != normalized[1]:
                     inconsistencies += 1
-                    continue
-                folded.append(normalized[0])
-            complete = len(folded) >= cfg["min_raters"]
+                    if panel is None:
+                        continue
+                folded.append(mean(normalized))
+            complete = len(folded) == len(panel) if panel is not None else len(folded) >= cfg["min_raters"]
             if cfg["protocol"] == "homer_passk":
                 # A tie is not a strict win; tied majority becomes failure, not c=0.5.
                 score = float(mean(folded) > .5) if complete else None
@@ -127,7 +134,8 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
             score = float(score > .5)
         scores.append({**{k: items[0][k] for k in ("unit", "image_id", "trial", "left", "right", "candidate_seed")},
                        "score": score if complete else None, "complete": complete,
-                       "consistent_raters": len(folded)})
+                       "consistent_raters": len(folded) if panel is None else None,
+                       "usable_raters": len(folded)})
     results, image_endpoints = [], {}
     for left, right in cfg["comparisons"]:
         subset = [r for r in scores if (r["left"], r["right"]) == (left, right)]
@@ -198,6 +206,8 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
                     "scope": "optional descriptive scores; panel/mirror correlation not modeled"}
                    for (method, dimension), images in score_images.items()]
     return {"schema": "hcj.report.v1", "packet_sha256": packet["packet_sha256"],
+            "manifest_sha256": digest(manifest), "ratings_sha256": digest(ratings),
+            "panel_policy": "fixed_panel_mirror_average" if panel is not None else "exploratory_consistency_filter",
             "stratum": {k: cfg[k] for k in ("dataset", "split", "language", "culture", "protocol")},
             "results": results, "n_raters": len(raters), "n_rating_rows": len(ratings),
             "inconsistent_rater_mirror_pairs": inconsistencies, "automatic_units": automatic_count,

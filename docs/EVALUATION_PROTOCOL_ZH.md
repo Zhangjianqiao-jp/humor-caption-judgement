@@ -79,3 +79,6 @@ UI是本地浏览器保存/导出工具，不是带登录和集中数据库的�
 - [Dror et al., The Hitchhiker's Guide to Testing Statistical Significance in NLP, ACL 2018](https://aclanthology.org/P18-1128/)
 
 最后三篇支持评估偏差/估计/推断的设计背景，不是图像幽默生成方法。
+# 正式论文结论的补充要求
+
+本协议的旧 consistency-filter 模式用于探索；正式主实验须使用固定人工面板、保留换位分歧，并遵循 [确认性评估协议](CONFIRMATORY_PROTOCOL_ZH.md)。`register` / `confirm` 提供预定比较族的保守同时下界。历史论文分数不得作为同条件显著优势的证据；注册时间和数据/基线真实性需要外部审查。

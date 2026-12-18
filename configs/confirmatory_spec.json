@@ -1,0 +1,14 @@
+{
+  "study_id": "REPLACE_WITH_EXTERNAL_PREREGISTRATION_ID",
+  "alpha": 0.05,
+  "minimum_advantage": 0.05,
+  "min_images": 1000,
+  "rater_types": {"human01": "human", "human02": "human", "human03": "human"},
+  "evidence": {
+    "independent_image_sampling": "REPLACE: sampling frame, inclusion rules, dependence/series audit",
+    "matched_baselines": "REPLACE: rerun code/revisions, model, image access, prompts, samples and token/cost budgets",
+    "heldout_and_deduplicated": "REPLACE: train/dev/test image hashes and near-duplicate audit; no test tuning",
+    "independent_blinded_human_panel": "REPLACE: recruitment, language/culture qualifications, compensation, conflicts, blinded assignment",
+    "frozen_method_and_no_optional_stopping": "REPLACE: frozen code/checkpoint, fixed sample size, full comparison family, external timestamp"
+  }
+}
