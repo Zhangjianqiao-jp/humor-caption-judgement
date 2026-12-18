@@ -72,7 +72,7 @@ def validate_config(cfg):
             raise ValueError("Invalid fixed reference index")
 
 
-def prepare(rows, cfg, out_dir, forbidden=()):
+def prepare(rows, cfg, out_dir, forbidden=(), split_audit=None):
     """Rows: image_id/system_id/trial/seed/caption/valid/image_path + stratum."""
     validate_config(cfg)
     if not rows:
@@ -113,6 +113,10 @@ def prepare(rows, cfg, out_dir, forbidden=()):
     # Different IDs for identical image bytes would invalidate cluster independence.
     if len(set(image_hashes.values())) != len(image_hashes):
         raise ValueError("Identical image bytes under multiple image IDs")
+    integrity = {"exact_overlap_status": "NOT_PROVIDED", "near_duplicate_status": "NOT_CHECKED"}
+    if split_audit is not None:
+        from .data_audit import validate_split_audit
+        integrity = validate_split_audit(split_audit, image_hashes, cfg["dataset"], cfg["split"])
     for image_id in images:
         for trial in range(cfg["trials"]):
             seed_sets = []
@@ -180,6 +184,7 @@ def prepare(rows, cfg, out_dir, forbidden=()):
                 "packet_sha256": packet["packet_sha256"], "mapping_sha256": digest(mapping),
                 "images": image_hashes, "n_images": len(images), "n_tasks": len(packets),
                 "split_overlap_check": "checked" if forbidden else "NOT_PROVIDED",
+                "data_integrity": integrity,
                 "evaluation_status": "not_rated", "canonical_reproduction": False}
     write_json(out / "manifest.json", manifest)
     (out / "private_mapping.json").chmod(0o600)

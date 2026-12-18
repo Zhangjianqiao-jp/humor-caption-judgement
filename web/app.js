@@ -34,12 +34,29 @@ function renderTask(){const host=$("task-view");host.replaceChildren();renderSta
 function download(name,value){const blob=new Blob([JSON.stringify(value,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=node("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $("export-ratings").onclick=()=>{if(!state.packet||!requireRater())return;download("ratings-"+$("rater").value.trim().replace(/[^a-zA-Z0-9_-]/g,"_")+".json",{schema:"hcj.ratings.v1",packet_sha256:state.packet.packet_sha256,ratings:Object.values(state.ratings).filter(r=>r.winner)});};
 function onFile(id,callback){$(id).onchange=async e=>{try{if(e.target.files[0])await callback(JSON.parse(await e.target.files[0].text()));}catch(err){notice(err.message);}finally{e.target.value="";}};}
-onFile("packet-input",loadPacket);onFile("report-input",value=>{
+onFile("packet-input",loadPacket);onFile("report-input",async value=>{
+ if(value.schema==="hcj.split_audit.v1")return renderSplitAudit(value);
  if(value.schema==="hcj.confirmatory.v1")return renderConfirmatory(value);
  if(value.schema==="hcj.plan.v1")return renderPlan(value);
  renderReport(value);
+ renderIntegrity($("report-panel"),value.data_integrity);
  if(value.rater_diagnostics){const host=$("report-panel");host.append(node("h3","评审诊断（不用于事后筛选）"));for(const [rid,d] of Object.entries(value.rater_diagnostics)){host.append(node("p",`${rid} · 需要评审的单元 ${d.expected_units} · 缺失/无法判断 ${d.missing_or_unjudgeable_units} · 换位分歧 ${d.mirror_disagreement_units} · 可用 ${d.usable_units}`));}host.append(node("p",value.diagnostics_policy,"fine"));}
 });
+function renderIntegrity(host,integrity){
+ host.append(node("h3","数据独立性证据"));
+ host.append(node("p",`文件字节重叠检查：${integrity?.exact_overlap_status??"NOT_PROVIDED"} · 近重复检查：${integrity?.near_duplicate_status??"NOT_CHECKED"}`));
+ host.append(node("p","仅检查提供的清单。改编码、裁剪、同系列图像及外部模型预训练暴露仍需核查；通过文件哈希检查不等于证明无泄漏。","fine"));
+}
+async function renderSplitAudit(report){
+ if(reviewOnly)throw Error("评审模式不显示私有数据审计");
+ const payload={...report};delete payload.audit_sha256;
+ if(await sha(payload)!==report.audit_sha256)throw Error("数据审计哈希不匹配");
+ const host=$("report-panel");host.replaceChildren(node("h2","数据清单审计"));
+ renderIntegrity(host,report);
+ host.append(node("p",`清单图像 ${report.unique_inventory_images} · 跨划分相同文件组 ${report.exact_cross_split_groups.length} · 跨划分重复身份组 ${report.reused_identity_groups.length} · 划分内别名组 ${report.within_split_alias_groups.length}`));
+ for(const limit of report.limits)host.append(node("p",limit,"fine"));
+ notice(report.exact_overlap_status==="passed"?"精确重叠检查通过；近重复仍未核查。":"发现重叠：请先解决，不能进入正式评估。");
+}
 function renderPlan(report){
  if(reviewOnly)throw Error("评审模式不显示实验规划");
  const host=$("report-panel");host.replaceChildren(node("h2","正式实验的保守样本量规划"));
@@ -51,6 +68,7 @@ function renderPlan(report){
 function renderConfirmatory(report){
  if(reviewOnly)throw Error("评审模式不显示方法信息");
  const host=$("report-panel");host.replaceChildren(node("h2","正式优势分析：有条件的统计证据"));
+ renderIntegrity(host,report.data_integrity);
  host.append(node("p",report.status==="conditional_statistical_support"?"全部预定比较达到统计标准；仍须核查下列外部证据。":"证据不足：不能宣称优于全部预定基线。"));
  host.append(node("p",`${report.method} · family α=${report.family_alpha}`,"fine"));
  for(const r of report.results){host.append(node("h3",`${r.left} vs ${r.right}`),node("p",`独立图片 ${r.n_images} · 均值 ${r.estimate===null?"缺失":(100*r.estimate).toFixed(1)+"%"} · 同时单侧下界 ${r.simultaneous_one_sided_lower_bound===null?"不可计算":(100*r.simultaneous_one_sided_lower_bound).toFixed(1)+"%"} · 必须严格超过 ${(100*r.required_preference).toFixed(1)}% · ${r.statistical_criterion_met?"达到标准":"未达到标准"}`));}

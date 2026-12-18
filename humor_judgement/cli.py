@@ -6,6 +6,7 @@ from .core import prepare, read_jsonl, write_json, write_jsonl, prompt_for
 from .analysis import analyze
 from .confirmatory import register, assess
 from .planning import plan
+from .data_audit import audit_splits
 
 
 def main():
@@ -16,6 +17,10 @@ def main():
     b.add_argument("--config", required=True)
     b.add_argument("--out", required=True)
     b.add_argument("--forbidden-images", help="JSON array of train/dev image IDs")
+    b.add_argument("--split-audit", help="Hashed inventory audit covering evaluation images and supplied train/dev/calibration")
+    d = sub.add_parser("audit-data")
+    d.add_argument("--inventory", required=True, help="JSONL: dataset, split, image_id, image_path")
+    d.add_argument("--out", required=True)
     a = sub.add_parser("analyze")
     a.add_argument("--run", required=True)
     a.add_argument("--ratings", nargs="+", required=True)
@@ -44,7 +49,14 @@ def main():
     planner.add_argument("--out", required=True)
     args = p.parse_args()
     load = lambda path: json.loads(Path(path).read_text(encoding="utf-8"))
-    if args.cmd == "plan":
+    if args.cmd == "audit-data":
+        result = audit_splits(read_jsonl(args.inventory))
+        write_json(args.out, result)
+        Path(args.out).chmod(0o600)
+        print("Exact overlap:", result["exact_overlap_status"], "; near duplicates: NOT_CHECKED")
+        if result["exact_overlap_status"] == "blocked":
+            raise SystemExit(2)
+    elif args.cmd == "plan":
         write_json(args.out, plan(load(args.config), load(args.spec), args.expected_preference, args.power))
         print("Planning assumptions saved:", args.out)
     elif args.cmd in ("register", "confirm"):
@@ -55,7 +67,8 @@ def main():
         print("Saved:", args.out)
     elif args.cmd == "prepare":
         result = prepare(read_jsonl(args.generations), load(args.config), args.out,
-                         load(args.forbidden_images) if args.forbidden_images else ())
+                         load(args.forbidden_images) if args.forbidden_images else (),
+                         load(args.split_audit) if args.split_audit else None)
         print(json.dumps({k: result[k] for k in ("n_images", "n_tasks", "packet_sha256")}, indent=2))
     elif args.cmd == "analyze":
         root = Path(args.run)

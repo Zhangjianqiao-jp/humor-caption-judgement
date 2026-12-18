@@ -27,7 +27,8 @@
 补齐 `configs/confirmatory_spec.json` 的所有说明。样本量 1000 不是功效保证；应依据独立开发集估计效应和变异，在测试前做功效规划。程序采用保守界限，例如单一比较 n=1000 时单侧半径约 0.039；若 δ=.05，观察均值需要超过约 .589 才能通过。增加基线会增大半径。
 
 ```bash
-python -m humor_judgement.cli prepare --generations generations.jsonl --config study.json --out runs/test --forbidden-images train_dev_ids.json
+python -m humor_judgement.cli audit-data --inventory inventory.jsonl --out split_audit.json
+python -m humor_judgement.cli prepare --generations generations.jsonl --config study.json --out runs/test --split-audit split_audit.json --forbidden-images train_dev_ids.json
 python -m humor_judgement.cli register --run runs/test --spec study_spec.json --out registration.json
 # 在任何测试评审/结果检查前，把 registration.json 的哈希独立存档，如 OSF 注册。
 # 再收集完整固定人工面板的评分；网站仅公开 runs/test/public。
@@ -36,6 +37,23 @@ python -m humor_judgement.cli confirm --run runs/test --registration registratio
 ```
 
 网站“导入分析报告”同时支持 `report.json` 与 `confirmatory.json`。后者显示完整比较族的下界、效应门槛、缺失和外部核查事项。不要把私有注册文件/manifest 上传给盲评者。
+
+### 数据清单审计（正式注册的新增准入要求）
+
+`inventory.jsonl` 每行包含 `dataset`、`split`、`image_id` 和本地 `image_path`，例如：
+
+```json
+{"dataset":"my-benchmark","split":"train","image_id":"train001","image_path":"/data/train001.png"}
+{"dataset":"my-benchmark","split":"test","image_id":"test001","image_path":"/data/test001.png"}
+```
+
+split 只接受 train/dev/calibration/test。清单应覆盖实际用过的训练、开发、评审校准和全部最终测试图像，不是只填两行示例。文件路径按运行命令的当前目录解析，推荐绝对路径。重复的同身份同内容记录会折叠；同身份在同划分指向不同文件则拒绝。
+
+审计以 SHA-256 识别跨划分相同文件，包括换名、换 ID 和换 dataset 名的情况；同 dataset/image_id 跨划分重用也会阻止评估，即使文件字节有变化。发现重叠会写出报告并以退出码 2 结束。`prepare --split-audit` 要求评估图像 ID/字节与已审计的对应 dataset/split 清单完全相符；图像发生变化时必须重新审计。检查在创建输出目录前完成。
+
+正式 `register` 现在要求绑定精确重叠审计，并至少有一项非测试清单记录。测试清单单独自检不算验证训练/开发隔离。旧 run 若无审计仍能探索性分析，但需按审计流程重新 prepare 后才能正式注册。不能用虚构非测试图像绕过要求；清单完整性仍必须人工核查。外部模型预训练图像不可访问时应明确披露未知，不得声称已证明完全无训练泄漏。[7]
+
+`split_audit.json` 也可导入研究者网站查看。它包含私有清单身份信息，不应放入盲评 public 目录。所有报告将近重复检查显示为 `NOT_CHECKED`：相同像素的重新编码、裁剪、同系列漫画和其他相关图像需额外检查。若存在相关图像，应在测试抽样时按来源/系列选独立单位，或另行采用对应聚类分析，不能简单把张数当独立样本量。
 
 ## 统计含义与限制
 
@@ -67,3 +85,4 @@ python -m humor_judgement.cli confirm --run runs/test --registration registratio
 4. [Zheng et al., Judging LLM-as-a-Judge, NeurIPS 2023](https://arxiv.org/abs/2306.05685).
 5. [Dror et al., ACL 2018](https://aclanthology.org/P18-1128/).
 6. [Hoeffding, JASA 1963](https://doi.org/10.1080/01621459.1963.10500830).
+7. [Cawley & Talbot, JMLR 2010](https://jmlr.org/papers/v11/cawley10a.html): model selection bias and evaluation safeguards.

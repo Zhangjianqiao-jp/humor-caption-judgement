@@ -36,7 +36,8 @@ class FixedPanelTests(unittest.TestCase):
 
 class ConfirmatoryTests(unittest.TestCase):
     def setUp(self):
-        self.manifest = {"packet_sha256": "packet", "n_images": 1000, "config": {
+        self.manifest = {"packet_sha256": "packet", "n_images": 1000,
+            "data_integrity": {"exact_overlap_status": "passed", "audit_sha256": "fixture", "non_test_inventory_count": 2}, "config": {
             "protocol": "pairwise", "split": "test", "dataset": "heldout",
             "comparisons": [["proposed", "text"]], "n": 1, "trials": 1,
             "fixed_panel": ["a", "b", "c"], "min_raters": 3}}
@@ -45,9 +46,9 @@ class ConfirmatoryTests(unittest.TestCase):
             "evidence": dict.fromkeys(["independent_image_sampling", "matched_baselines",
                 "heldout_and_deduplicated", "independent_blinded_human_panel",
                 "frozen_method_and_no_optional_stopping"], "External audit record required")}
-        self.report = {"manifest_sha256": digest(self.manifest), "packet_sha256": "packet",
+        self.report = {"schema": "hcj.report.v1", "manifest_sha256": digest(self.manifest), "packet_sha256": "packet",
             "config": self.manifest["config"], "panel_policy": "fixed_panel_mirror_average",
-            "units": [dict(left="proposed", right="text", image_id=str(i), complete=True, score=.7)
+            "units": [dict(unit=str(i), left="proposed", right="text", image_id=str(i), complete=True, score=.7)
                       for i in range(1000)]}
 
     def test_support_is_explicitly_conditional(self):
@@ -83,6 +84,11 @@ class ConfirmatoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             register(self.manifest, self.spec)
 
+    def test_formal_registration_requires_split_audit(self):
+        self.manifest.pop("data_integrity")
+        with self.assertRaises(ValueError):
+            register(self.manifest, self.spec)
+
     def test_family_bound_penalizes_more_comparisons(self):
         first = assess(self.report, self.manifest, register(self.manifest, self.spec))
         self.manifest["config"]["comparisons"].append(["proposed", "baseline2"])
@@ -91,3 +97,14 @@ class ConfirmatoryTests(unittest.TestCase):
         self.assertLess(second["results"][0]["simultaneous_one_sided_lower_bound"],
                         first["results"][0]["simultaneous_one_sided_lower_bound"])
         self.assertEqual(second["status"], "insufficient_evidence")
+
+    def test_invalid_scores_and_duplicate_units_rejected(self):
+        reg = register(self.manifest, self.spec)
+        for score in (float("inf"), float("nan"), 1.1, -.1, True):
+            self.report["units"][0]["score"] = score
+            with self.assertRaises(ValueError):
+                assess(self.report, self.manifest, reg)
+        self.report["units"][0]["score"] = .7
+        self.report["units"].append(dict(self.report["units"][0]))
+        with self.assertRaises(ValueError):
+            assess(self.report, self.manifest, reg)

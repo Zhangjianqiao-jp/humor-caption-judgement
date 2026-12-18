@@ -216,6 +216,7 @@ def analyze(packet, mapping, manifest, ratings, repeats=10000):
                    for (method, dimension), images in score_images.items()]
     return {"schema": "hcj.report.v1", "packet_sha256": packet["packet_sha256"],
             "manifest_sha256": digest(manifest), "ratings_sha256": digest(ratings),
+            "data_integrity": manifest.get("data_integrity", {"exact_overlap_status": "NOT_PROVIDED", "near_duplicate_status": "NOT_CHECKED"}),
             "panel_policy": "fixed_panel_mirror_average" if panel is not None else "exploratory_consistency_filter",
             "rater_diagnostics": rater_diagnostics,
             "diagnostics_policy": "Descriptive only; never remove raters based on test-set disagreement. Automatic format/copy units excluded.",

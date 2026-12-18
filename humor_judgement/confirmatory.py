@@ -13,6 +13,10 @@ def register(manifest, spec):
     if any(token in canonical(spec) for token in ("REPLACE", "FILL_ME")):
         raise ValueError("Replace all registration template placeholders")
     cfg = manifest["config"]
+    integrity = manifest.get("data_integrity", {})
+    if (integrity.get("exact_overlap_status") != "passed" or not integrity.get("audit_sha256")
+            or integrity.get("non_test_inventory_count", 0) < 1):
+        raise ValueError("Formal registration requires a bound split audit with test and non-test inventories")
     if cfg["protocol"] != "pairwise" or cfg["split"] != "test":
         raise ValueError("Confirmatory v1 supports held-out test pairwise comparisons only")
     panel = cfg.get("fixed_panel", [])
@@ -43,6 +47,19 @@ def register(manifest, spec):
 
 
 def assess(report, manifest, registration):
+    if report.get("schema") != "hcj.report.v1" or not isinstance(report.get("units"), list):
+        raise ValueError("Expected an HCJ analysis report")
+    unit_ids = set()
+    for unit in report["units"]:
+        score = unit.get("score")
+        if (not isinstance(unit.get("unit"), str) or not unit["unit"] or unit["unit"] in unit_ids
+                or type(unit.get("complete")) is not bool
+                or (score is not None and (type(score) not in (int, float) or not math.isfinite(score) or not 0 <= score <= 1))
+                or (unit["complete"] and score is None)):
+            raise ValueError("Malformed, duplicated or out-of-range analysis unit")
+        if "images" in manifest and unit["image_id"] not in manifest["images"]:
+            raise ValueError("Analysis contains an image outside the manifest")
+        unit_ids.add(unit["unit"])
     unsigned = {k: v for k, v in registration.items() if k != "registration_sha256"}
     if registration.get("registration_sha256") != digest(unsigned):
         raise ValueError("Registration hash mismatch")
@@ -78,11 +95,13 @@ def assess(report, manifest, registration):
                         "required_preference": .5 + spec["minimum_advantage"],
                         "statistical_criterion_met": passed})
     return {"schema": "hcj.confirmatory.v1", "registration_sha256": registration["registration_sha256"],
+            "data_integrity": manifest["data_integrity"],
             "report_sha256": digest(report), "family_alpha": spec["alpha"], "results": results,
             "status": "conditional_statistical_support" if all(r["statistical_criterion_met"] for r in results)
                       else "insufficient_evidence",
             "method": "One-sided Hoeffding + Bonferroni; independent image units; fixed panel",
             "external_checks_required": ["Verify preregistration timestamp predates test inspection",
+                "Audit inventory completeness and near duplicates; exact-byte checks do not establish absence of pretraining exposure",
                 "Audit dataset separation, baseline reruns and budget/model parity against evidence",
                 "Verify independent qualified humans, blinding, image sampling and no optional stopping"],
             "scope": "Conditional on declared design and fixed panel: preference on this sampling population. "

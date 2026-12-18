@@ -1,6 +1,7 @@
 """Optional real-browser checks against an explicitly supplied local HTTP URL."""
 import argparse
 import json
+import hashlib
 import functools
 import http.server
 import threading
@@ -80,6 +81,18 @@ def main():
         page.wait_for_function("document.querySelector('#report-panel').textContent.includes('样本量规划')")
         assert "30000" in page.locator("#report-panel").inner_text()
         checks.append("Method-independent sample and workload planning display")
+        audit={"schema":"hcj.split_audit.v1","inventory":[],"input_rows":0,
+            "unique_inventory_images":0,"exact_cross_split_groups":[],"reused_identity_groups":[],
+            "within_split_alias_groups":[],"exact_overlap_status":"passed","near_duplicate_status":"NOT_CHECKED",
+            "limits":["SYNTHETIC browser fixture only; inventory completeness requires review"]}
+        audit["audit_sha256"]=hashlib.sha256(json.dumps(audit,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
+        page.locator("#report-input").set_input_files({"name":"audit.json","mimeType":"application/json","buffer":json.dumps(audit).encode()})
+        page.wait_for_function("document.querySelector('#report-panel').textContent.includes('数据清单审计')")
+        assert "NOT_CHECKED" in page.locator("#report-panel").inner_text()
+        audit["unique_inventory_images"]=1
+        page.locator("#report-input").set_input_files({"name":"tampered.json","mimeType":"application/json","buffer":json.dumps(audit).encode()})
+        page.wait_for_function("document.querySelector('#notice').textContent.includes('数据审计哈希不匹配')")
+        checks.append("Data audit verifies hash and distinguishes exact checks from unknown near duplicates")
         page.set_viewport_size({"width":390,"height":844})
         page.locator('[data-tab="review"]').click()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

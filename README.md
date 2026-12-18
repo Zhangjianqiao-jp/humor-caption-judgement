@@ -4,6 +4,15 @@
 
 **与生成方法无关**：只需提供原图、最终 caption 与来源记录，任何模型、训练或推理方法均可接入。`proposed` / `baseline` 是匿名系统标识，不代表某种架构。正式评分不读取推理过程，也不要求实现特定组件。
 
+正式注册新增数据清单准入检查：
+
+```bash
+python -m humor_judgement.cli audit-data --inventory inventory.jsonl --out split_audit.json
+python -m humor_judgement.cli prepare --generations generations.jsonl --config study.json --split-audit split_audit.json --out runs/test
+```
+
+清单须包括测试图像和实际使用的非测试图像，每行 `dataset/split/image_id/image_path`。跨划分同一文件即使改名也会被拦截，评估图像须与清单完全匹配。网站可导入审计报告；近重复、清单遗漏和外部模型预训练暴露明确保留为待核查事项。详细要求见[正式评估协议](docs/CONFIRMATORY_PROTOCOL_ZH.md)。
+
 使用正式配置前，可先按开发集估计的效应规划工作量：
 
 ```bash
