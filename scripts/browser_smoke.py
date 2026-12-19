@@ -6,6 +6,8 @@ import functools
 import http.server
 import threading
 import signal
+import subprocess
+import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -23,6 +25,13 @@ def main():
         threading.Thread(target=server.serve_forever,daemon=True).start()
         a.url="http://127.0.0.1:"+str(server.server_port)
     out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
+    project=Path(__file__).resolve().parents[1]
+    bundle=out.resolve()/"demo-review.html"
+    # Always generate fresh output; a rerun must not silently overwrite an exported study.
+    if bundle.exists():bundle.unlink()
+    subprocess.run([sys.executable,"-m","humor_judgement.cli","export-review",
+                    "--public",str(project/"web"),"--web-source",str(project/"web"),
+                    "--out",str(bundle)],cwd=project,check=True,capture_output=True,timeout=30)
     errors=[];checks=[]
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True,args=["--disable-dev-shm-usage","--disable-gpu","--js-flags=--no-sandbox"])
@@ -106,6 +115,25 @@ def main():
         page.evaluate("""() => { state.packet.tasks[state.index].A[0].text='<img src=x onerror=alert(1)>'; renderTask(); }""")
         assert page.locator(".caption-card img").count()==0
         checks.append("Caption text escapes HTML markup")
+        offline_context=browser.new_context(offline=True,accept_downloads=True)
+        offline=offline_context.new_page()
+        offline.on("pageerror",lambda e:errors.append(str(e)))
+        network=[]
+        offline.on("request",lambda r:network.append(r.url) if r.url.startswith(("http:","https:")) else None)
+        offline.goto(bundle.as_uri())
+        offline.wait_for_function("document.querySelector('.vote-buttons button') && !document.querySelector('.vote-buttons button').disabled")
+        assert not offline.locator("aside").is_visible()
+        offline.locator("#rater").fill("offline-fixture")
+        offline.locator("#rater").press("Tab")
+        offline.get_by_role("button",name="A 更好",exact=True).click()
+        assert "1 / 6" in offline.locator("#progress-label").inner_text()
+        with offline.expect_download() as dl:offline.locator("#export-ratings").click()
+        dl.value.save_as(str(out/"offline-ratings.json"))
+        assert len(json.loads((out/"offline-ratings.json").read_text())["ratings"])==1
+        assert not network,network
+        offline.screenshot(path=str(out/"offline-review.png"),full_page=True)
+        offline_context.close()
+        checks.append("Single HTML opens via file:// with networking disabled, loads images, votes and exports ratings")
         assert not errors,errors
         browser.close()
     (out/"summary.json").write_text(json.dumps({"status":"passed","checks":checks,"page_errors":errors},indent=2)+"\n")

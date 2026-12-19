@@ -7,6 +7,7 @@ from .analysis import analyze
 from .confirmatory import register, assess
 from .planning import plan
 from .data_audit import audit_splits
+from .review_bundle import export_review
 
 
 def main():
@@ -47,9 +48,16 @@ def main():
     planner.add_argument("--expected-preference", type=float, required=True)
     planner.add_argument("--power", type=float, default=.8)
     planner.add_argument("--out", required=True)
+    portable = sub.add_parser("export-review")
+    portable.add_argument("--public", required=True)
+    portable.add_argument("--out", required=True)
+    portable.add_argument("--web-source", default="web")
+    portable.add_argument("--max-mib", type=int, default=64)
     args = p.parse_args()
     load = lambda path: json.loads(Path(path).read_text(encoding="utf-8"))
-    if args.cmd == "audit-data":
+    if args.cmd == "export-review":
+        print(json.dumps(export_review(args.public, args.web_source, args.out, args.max_mib*1024*1024), indent=2))
+    elif args.cmd == "audit-data":
         result = audit_splits(read_jsonl(args.inventory))
         write_json(args.out, result)
         Path(args.out).chmod(0o600)

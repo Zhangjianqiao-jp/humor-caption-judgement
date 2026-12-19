@@ -25,6 +25,24 @@ python -m humor_judgement.cli plan --config study.json --spec study_spec.json --
 
 ## 阅读与预览
 
+### 发送给评审：可双击打开的单文件网站
+
+```bash
+python -m humor_judgement.cli export-review --public runs/test/public --out review.html
+```
+
+将 `review.html` 发给对应评审，使用现代浏览器打开，填写研究者分配的评审编号，看到图像后评分，完成后导出 JSON 返回。它内置匿名任务、图片和网页资源，不需要服务器或网络；不会打包私有映射、manifest 或 API 密钥。原始 packet 哈希不变，导出的评分可直接交给 `analyze`。
+
+文件默认上限 64 MiB，超限会拒绝导出；可用 `--max-mib` 调整。大规模研究建议部署 public 目录，或在预注册阶段规划分批流程，不能事后选择只评有利图片。HTML 中含有图像和 caption，应仅分发给获准评审；不要发送整个 run 目录。离线文件的浏览器存储行为可能因浏览器或文件位置不同而变化，务必及时导出 JSON；恢复功能可重新导入备份。评审模式是界面约束，不是身份认证。
+
+示例：`python -m humor_judgement.cli export-review --public web --out demo-review.html` 仅导出演示任务。
+
+### 在线部署
+
+GitHub Pages 尚需仓库管理员首次启用：进入仓库 **Settings → Pages → Build and deployment → Source → GitHub Actions**，再到 **Actions → Deploy workbench → Run workflow**。工作流已备好；只有部署成功并实际验证后才能将地址作为评审入口。不要把源码仓库地址当网站地址。
+
+### 研究者本地工作台
+
 - [逐篇评估对比](research/EVALUATION_MATRIX_ZH.md) / [CSV](research/evaluation_matrix.csv) / [BibTeX](research/references.bib)
 - [最终评估方案、数学定义和限制](docs/EVALUATION_PROTOCOL_ZH.md)
 - [检索范围、查询与未完成提取记录](research/SEARCH_LOG.md)
